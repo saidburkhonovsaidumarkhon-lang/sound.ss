@@ -98,8 +98,50 @@ function renderCheckout() {
   const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
   const items = PRODUCTS.filter(p => cart[p.id]);
   app.innerHTML = `<h1>Оформление заказа</h1>` +
-    items.map(p => `<div class="row"><span>${p.nam
+    items.map(p => `<div class="row"><span>$
+function renderCheckout() {
+  const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const items = PRODUCTS.filter(p => cart[p.id]);
+  app.innerHTML = `<h1>Оформление заказа</h1>` +
+    items.map(p => `<div class="row"><span>${p.name} × ${cart[p.id]}</span><b>${money(p.price * cart[p.id])}</b></div>`).join("") +
+    `<div class="total">Итого: ${money(total())}</div>
+    <label>Имя</label><input id="name" value="${u ? (u.first_name || "") : ""}" autocomplete="name">
+    <label>Телефон</label><input id="phone" type="tel" placeholder="+7 ___ ___ __ __" autocomplete="tel">
+    <label>Адрес доставки или «самовывоз»</label><input id="address" autocomplete="street-address">
+    <label>Комментарий (необязательно)</label><textarea id="comment" rows="2"></textarea>
+    <div class="err" id="err"></div>`;
+}
+
+function updateButtons() {
+  if (view === "catalog") {
+    tg.BackButton.hide();
+    if (count()) { tg.MainButton.setText(`Корзина · ${money(total())}`); tg.MainButton.show(); }
+    else tg.MainButton.hide();
+  } else {
+    tg.BackButton.show();
+    tg.MainButton.setText("Оформить заказ"); tg.MainButton.show();
+  }
+}
+
+tg.MainButton.onClick(() => {
+  if (view === "catalog") { view = "checkout"; render(); return; }
+  const v = id => document.getElementById(id).value.trim();
+  const phone = v("phone"), address = v("address"), name = v("name");
+  if (!name || phone.replace(/\D/g, "").length < 10 || !address) {
+    document.getElementById("err").textContent = "Заполните имя, телефон и адрес";
+    tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("error");
+    return;
+  }
+  const order = {
+    items: PRODUCTS.filter(p => cart[p.id]).map(p => ({ name: p.name, qty: cart[p.id], price: p.price })),
+    total: total(), name, phone, address, comment: v("comment"),
+  };
+  tg.sendData(JSON.stringify(order));
+});
+
+tg.BackButton.onClick(() => { view = "catalog"; render(); });
+
 render();
 </script>
 </body>
-</html>
+</html> 
